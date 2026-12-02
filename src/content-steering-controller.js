@@ -3,6 +3,8 @@ import window from 'global/window';
 import logger from './util/logger';
 import videojs from 'video.js';
 
+const DEFAULT_TTL = 300;
+
 /**
  * A utility class for setting properties and maintaining the state of the content steering manifest.
  *
@@ -15,6 +17,7 @@ import videojs from 'video.js';
  */
 class SteeringManifest {
   constructor() {
+    this.ttl_ = DEFAULT_TTL;
     this.priority_ = [];
     this.pathwayClones_ = new Map();
   }
@@ -28,7 +31,7 @@ class SteeringManifest {
 
   set ttl(seconds) {
     // TTL = time-to-live, default = 300 seconds.
-    this.ttl_ = seconds || 300;
+    this.ttl_ = seconds || DEFAULT_TTL;
   }
 
   set reloadUri(uri) {
@@ -327,22 +330,20 @@ export default class ContentSteeringController extends videojs.EventTarget {
       this.logger_('There are no available pathways for content steering. Ending content steering.');
       this.trigger('error');
       this.dispose();
+      return;
     }
 
-    const chooseNextPathway = (pathwaysByPriority) => {
-      for (const path of pathwaysByPriority) {
-        if (this.availablePathways_.has(path)) {
-          return path;
-        }
-      }
+    this.chooseNextPathway();
+  }
 
-      // If no pathway matches, ignore the manifest and choose the first available.
-      return [...this.availablePathways_][0];
-    };
+  /**
+   * Apply the highest-priority available pathway after a steering update or a failure.
+   */
+  chooseNextPathway() {
+    const nextPathway = this.steeringManifest.priority.find((path) => this.availablePathways_.has(path)) ||
+      this.availablePathways_.values().next().value;
 
-    const nextPathway = chooseNextPathway(this.steeringManifest.priority);
-
-    if (this.currentPathway !== nextPathway) {
+    if (nextPathway && this.currentPathway !== nextPathway) {
       this.currentPathway = nextPathway;
       this.trigger('content-steering');
     }

@@ -6834,6 +6834,68 @@ QUnit.test('initContentSteeringController_ for HLS', function(assert) {
   assert.deepEqual(steering.steeringManifest.reloadUri, mainPlaylist.contentSteering.serverUri);
 });
 
+['before', 'after'].forEach((order) => {
+  QUnit.test(`select another HLS pathway when the initial playlist fails ${order} the steering response`, function(assert) {
+    const main = [
+      '#EXTM3U',
+      '#EXT-X-CONTENT-STEERING:SERVER-URI="steer.json",PATHWAY-ID="a"',
+      '#EXT-X-STREAM-INF:BANDWIDTH=100000,PATHWAY-ID="a"',
+      'a.m3u8',
+      '#EXT-X-STREAM-INF:BANDWIDTH=100000,PATHWAY-ID="b"',
+      'b.m3u8',
+      '#EXT-X-STREAM-INF:BANDWIDTH=100000,PATHWAY-ID="c"',
+      'c.m3u8'
+    ].join('\n');
+
+    this.requests.shift().respond(200, {}, main);
+    const steering = this.requests.shift();
+    const initial = this.requests.shift();
+
+    assert.ok(steering.uri.includes('steer.json'), 'requests steering before canplay');
+    assert.ok(initial.uri.endsWith('/a.m3u8'), 'starts on the default pathway');
+
+    const respond = () => steering.respond(200, {}, JSON.stringify({
+      VERSION: 1,
+      TTL: 20,
+      ['PATHWAY-PRIORITY']: ['a', 'c', 'b']
+    }));
+
+    if (order === 'after') {
+      respond();
+    }
+    initial.respond(404, {}, '');
+    const fallback = this.requests.shift();
+
+    if (order === 'before') {
+      assert.ok(fallback.uri.endsWith('/b.m3u8'), 'can fail over before the steering response');
+      respond();
+      assert.ok(this.requests.shift().uri.endsWith('/c.m3u8'), 'honors the received priority');
+    } else {
+      assert.ok(fallback.uri.endsWith('/c.m3u8'), 'immediately selects the next preferred pathway');
+    }
+    assert.strictEqual(this.playlistController.contentSteeringController_.getPathway(), 'c');
+  });
+});
+
+QUnit.test('retry the last HLS pathway when all media playlists initially fail', function(assert) {
+  this.requests.shift().respond(200, {}, [
+    '#EXTM3U',
+    '#EXT-X-CONTENT-STEERING:SERVER-URI="steer.json",PATHWAY-ID="a"',
+    '#EXT-X-STREAM-INF:BANDWIDTH=100000,PATHWAY-ID="a"',
+    'a.m3u8',
+    '#EXT-X-STREAM-INF:BANDWIDTH=100000,PATHWAY-ID="b"',
+    'b.m3u8'
+  ].join('\n'));
+  this.requests.shift().respond(503, {}, '');
+  this.requests.shift().respond(404, {}, '');
+  this.requests.shift().respond(404, {}, '');
+
+  this.clock.tick(4999);
+  assert.strictEqual(this.requests.length, 0, 'backs off before retrying');
+  this.clock.tick(1);
+  assert.ok(this.requests.shift().uri.endsWith('/b.m3u8'), 'retries the last available pathway');
+});
+
 QUnit.test('initContentSteeringController_ for DASH with queryBeforeStart', function(assert) {
   const pc = new PlaylistController(this.controllerOptions);
   const requestSteeringManifestSpy = sinon.spy(pc.contentSteeringController_, 'requestSteeringManifest');
@@ -7107,17 +7169,17 @@ QUnit.test('Exclude and reinclude pathway after timeout for content steering', f
 
   // The content steering controller has the pathway available.
   assert.ok(pc.contentSteeringController_.availablePathways_.has('cdn-a'));
+  pc.contentSteeringController_.steeringManifest.ttl = 1;
 
   pc.excludePlaylist({
     playlistToExclude: pc.main().playlists[0],
     error: { internal: true }
   });
 
-  // The pathway was removed from the available pathways.
+  // The failed pathway stays excluded for one TTL.
+  this.clock.tick(999);
   assert.notOk(pc.contentSteeringController_.availablePathways_.has('cdn-a'));
-
-  // A timeout was set, to fast forward to when the pathway should be included again.
-  this.clock.tick(4);
+  this.clock.tick(1);
 
   // The pathway was added back to the available pathways.
   assert.ok(pc.contentSteeringController_.availablePathways_.has('cdn-a'));
