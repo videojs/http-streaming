@@ -342,7 +342,7 @@ QUnit.test('trigger error on VERSION !== 1', function(assert) {
 
   this.contentSteeringController.on('error', function() {
     assert.equal(manifest.version, undefined, 'version is undefined');
-    assert.equal(manifest.ttl, undefined, 'ttl is undefined');
+    assert.equal(manifest.ttl, 300, 'keep the default retry interval');
     done();
   });
   this.assignAndRequest(steeringTag);

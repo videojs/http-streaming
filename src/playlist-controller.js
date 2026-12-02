@@ -1441,14 +1441,20 @@ export class PlaylistController extends videojs.EventTarget {
     if (isFinalRendition) {
       // If we're content steering, try other pathways.
       if (this.main().contentSteering) {
+        const steering = this.contentSteeringController_;
         const pathway = this.pathwayAttribute_(playlistToExclude);
-        // Ignore at least 1 steering manifest refresh.
-        const reIncludeDelay = this.contentSteeringController_.steeringManifest.ttl * 1000;
 
-        this.contentSteeringController_.excludePathway(pathway);
-        this.excludeThenChangePathway_();
-        setTimeout(() => {
-          this.contentSteeringController_.addAvailablePathway(pathway);
+        if (steering.getAvailablePathways().size === 1) {
+          return this.mainPlaylistLoader_.media(playlistToExclude, true);
+        }
+
+        // Ignore at least 1 steering manifest refresh.
+        const reIncludeDelay = steering.steeringManifest.ttl * 1000;
+
+        steering.excludePathway(pathway);
+        steering.chooseNextPathway();
+        this.tech_.setTimeout(() => {
+          steering.addAvailablePathway(pathway);
         }, reIncludeDelay);
         return;
       }
@@ -2330,19 +2336,24 @@ export class PlaylistController extends videojs.EventTarget {
     if (!main.contentSteering) {
       return;
     }
+    const steering = this.contentSteeringController_;
+
     for (const playlist of main.playlists) {
-      this.contentSteeringController_.addAvailablePathway(this.pathwayAttribute_(playlist));
+      steering.addAvailablePathway(this.pathwayAttribute_(playlist));
     }
-    this.contentSteeringController_.assignTagProperties(main.uri, main.contentSteering);
-    // request the steering manifest immediately if queryBeforeStart is set.
-    if (this.contentSteeringController_.queryBeforeStart) {
-      // When queryBeforeStart is true, initial request should omit steering parameters.
-      this.contentSteeringController_.requestSteeringManifest(true);
+    steering.assignTagProperties(main.uri, main.contentSteering);
+
+    // An inline HLS manifest was already applied by assignTagProperties.
+    const hlsUri = main.contentSteering.serverUri;
+
+    if ((hlsUri && !hlsUri.startsWith('data:')) || steering.queryBeforeStart) {
+      // DASH queryBeforeStart omits steering parameters on the initial request.
+      steering.requestSteeringManifest(steering.queryBeforeStart);
       return;
     }
-    // otherwise start content steering after playback starts
+    // Defer DASH requests without queryBeforeStart and refreshes of inline manifests.
     this.tech_.one('canplay', () => {
-      this.contentSteeringController_.requestSteeringManifest();
+      steering.requestSteeringManifest();
     });
   }
 
