@@ -3083,6 +3083,32 @@ QUnit.test('has no effect if native HLS is available and browser is any non-safa
   videojs.browser.IS_IOS = originalIsIos;
 });
 
+QUnit.test('emulates tracks only while VHS handles the source', function(assert) {
+  Vhs.supportsNativeHls = false;
+
+  const player = createPlayer();
+
+  this.clock.tick(1);
+  const tech = player.tech_;
+
+  tech.featuresNativeAudioTracks = true;
+  tech.featuresNativeVideoTracks = false;
+  player.src({
+    src: 'http://example.com/manifest/main.m3u8',
+    type: 'application/x-mpegURL'
+  });
+  this.clock.tick(1);
+
+  assert.ok(tech.vhs, 'VHS handles the source with its default options');
+  assert.notOk(tech.featuresNativeAudioTracks, 'VHS manages audio renditions');
+
+  tech.disposeSourceHandler();
+
+  assert.ok(tech.featuresNativeAudioTracks, 'restored native audio tracks');
+  assert.notOk(tech.featuresNativeVideoTracks, 'kept video tracks emulated');
+  player.dispose();
+});
+
 QUnit.test(
   'loads if native HLS is available and override is set locally',
   function(assert) {

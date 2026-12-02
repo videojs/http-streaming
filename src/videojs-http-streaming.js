@@ -624,17 +624,24 @@ class VhsHandler extends Component {
     this.ignoreNextSeekingEvent_ = false;
     this.setOptions_();
 
-    if (this.options_.overrideNative &&
-      tech.overrideNativeAudioTracks &&
-      tech.overrideNativeVideoTracks) {
+    // VHS manages the tracks described by the manifest. Native MSE tracks
+    // would otherwise disable the selected audio rendition on the first append.
+    const nativeAudio = tech.featuresNativeAudioTracks;
+    const nativeVideo = tech.featuresNativeVideoTracks;
+
+    if (nativeAudio || nativeVideo) {
+      if (!tech.overrideNativeAudioTracks || !tech.overrideNativeVideoTracks) {
+        throw new Error('VHS requires emulated tracks. See https://git.io/vMpjB');
+      }
       tech.overrideNativeAudioTracks(true);
       tech.overrideNativeVideoTracks(true);
-    } else if (this.options_.overrideNative &&
-      (tech.featuresNativeVideoTracks || tech.featuresNativeAudioTracks)) {
-      // overriding native VHS only works if audio tracks have been emulated
-      // error early if we're misconfigured
-      throw new Error('Overriding native VHS requires emulated tracks. ' +
-        'See https://git.io/vMpjB');
+
+      this.one('dispose', () => {
+        if (!tech.isDisposed()) {
+          tech.overrideNativeAudioTracks(!nativeAudio);
+          tech.overrideNativeVideoTracks(!nativeVideo);
+        }
+      });
     }
 
     // listen for fullscreenchange events for this player so that we
