@@ -406,6 +406,29 @@ export const shouldWaitForTimelineChange = ({
   return false;
 };
 
+/**
+ * Whether audio has reached the next timeline before main, while main only has a
+ * leftover pending change that stays on its current timeline.
+ *
+ * After a resync (seek, reset, rendition switch) the main loader requests its next segment
+ * with a forced timestamp offset, which records a pending change such as `{ from: 1, to: 1 }`.
+ * That entry is only cleared when main really changes timeline. If audio, which is on the
+ * same timeline, then reaches the next discontinuity first (`{ from: 1, to: 2 }`), the
+ * loaders are not heading to different timelines: audio waits for main, and main crosses
+ * once it reaches timeline 2, because audio is pending a change to it.
+ *
+ * @param {Object} pendingAudioTimelineChange
+ *        The audio loader's pending timeline change
+ * @param {Object} pendingMainTimelineChange
+ *        The main loader's pending timeline change
+ * @return {boolean}
+ *         Whether audio only waits for main to reach the next timeline
+ */
+const isAudioAheadOfMainOnSameTimeline = (pendingAudioTimelineChange, pendingMainTimelineChange) =>
+  pendingMainTimelineChange.from === pendingMainTimelineChange.to &&
+  pendingAudioTimelineChange.from === pendingMainTimelineChange.to &&
+  pendingAudioTimelineChange.to > pendingAudioTimelineChange.from;
+
 export const shouldFixBadTimelineChanges = (timelineChangeController) => {
   if (!timelineChangeController) {
     return false;
@@ -416,7 +439,11 @@ export const shouldFixBadTimelineChanges = (timelineChangeController) => {
   const differentPendingChanges = hasPendingTimelineChanges && pendingAudioTimelineChange.to !== pendingMainTimelineChange.to;
   const isNotInitialPendingTimelineChange = hasPendingTimelineChanges && pendingAudioTimelineChange.from !== -1 && pendingMainTimelineChange.from !== -1;
 
-  if (isNotInitialPendingTimelineChange && differentPendingChanges) {
+  if (
+    isNotInitialPendingTimelineChange &&
+    differentPendingChanges &&
+    !isAudioAheadOfMainOnSameTimeline(pendingAudioTimelineChange, pendingMainTimelineChange)
+  ) {
     return true;
   }
 
