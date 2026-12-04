@@ -1354,6 +1354,7 @@ QUnit.test('non-TS segment will get parsed for captions', function(assert) {
         type: 'message',
         data: {
           action: 'mp4Captions',
+          requestId: event.requestId,
           data: event.data,
           captions,
           logs: []
@@ -1366,6 +1367,7 @@ QUnit.test('non-TS segment will get parsed for captions', function(assert) {
         type: 'message',
         data: {
           action: 'probeMp4StartTime',
+          requestId: event.requestId,
           data: event.data,
           timingInfo: {}
         }
@@ -1377,6 +1379,7 @@ QUnit.test('non-TS segment will get parsed for captions', function(assert) {
         type: 'message',
         data: {
           action: 'probeMp4Tracks',
+          requestId: event.requestId,
           data: event.data,
           tracks: [{type: 'video', codec: 'avc1.4d400d'}]
         }
@@ -1388,6 +1391,7 @@ QUnit.test('non-TS segment will get parsed for captions', function(assert) {
         type: 'message',
         data: {
           action: 'probeEmsgID3',
+          requestId: event.requestId,
           emsgData: event.data,
           id3Frames: []
         }
@@ -1508,6 +1512,7 @@ QUnit.test('non-TS segment will get parsed for captions on next segment request 
         type: 'message',
         data: {
           action: 'mp4Captions',
+          requestId: event.requestId,
           data: event.data,
           captions,
           logs: []
@@ -1520,6 +1525,7 @@ QUnit.test('non-TS segment will get parsed for captions on next segment request 
         type: 'message',
         data: {
           action: 'probeMp4StartTime',
+          requestId: event.requestId,
           data: event.data,
           timingInfo: {}
         }
@@ -1531,6 +1537,7 @@ QUnit.test('non-TS segment will get parsed for captions on next segment request 
         type: 'message',
         data: {
           action: 'probeMp4Tracks',
+          requestId: event.requestId,
           data: event.data,
           tracks: [{type: 'video', codec: 'avc1.4d400d'}]
         }
@@ -1542,6 +1549,7 @@ QUnit.test('non-TS segment will get parsed for captions on next segment request 
         type: 'message',
         data: {
           action: 'probeEmsgID3',
+          requestId: event.requestId,
           emsgData: event.data,
           id3Frames: []
         }
@@ -1647,6 +1655,7 @@ QUnit.test('can get emsg ID3 frames from fmp4 video segment', function(assert) {
         type: 'message',
         data: {
           action: 'mp4Captions',
+          requestId: event.requestId,
           data: event.data,
           captions: 'foo bar',
           logs: []
@@ -1659,6 +1668,7 @@ QUnit.test('can get emsg ID3 frames from fmp4 video segment', function(assert) {
         type: 'message',
         data: {
           action: 'probeMp4StartTime',
+          requestId: event.requestId,
           data: event.data,
           timingInfo: {}
         }
@@ -1670,6 +1680,7 @@ QUnit.test('can get emsg ID3 frames from fmp4 video segment', function(assert) {
         type: 'message',
         data: {
           action: 'probeMp4Tracks',
+          requestId: event.requestId,
           data: event.data,
           tracks: [{type: 'video', codec: 'avc1.4d400d'}]
         }
@@ -1681,6 +1692,7 @@ QUnit.test('can get emsg ID3 frames from fmp4 video segment', function(assert) {
         type: 'message',
         data: {
           action: 'probeEmsgID3',
+          requestId: event.requestId,
           emsgData: event.data,
           id3Frames
         }
@@ -1778,6 +1790,7 @@ QUnit.test('can get emsg ID3 frames from fmp4 audio segment', function(assert) {
         type: 'message',
         data: {
           action: 'mp4Captions',
+          requestId: event.requestId,
           data: event.data,
           captions: 'foo bar',
           logs: []
@@ -1790,6 +1803,7 @@ QUnit.test('can get emsg ID3 frames from fmp4 audio segment', function(assert) {
         type: 'message',
         data: {
           action: 'probeMp4StartTime',
+          requestId: event.requestId,
           data: event.data,
           timingInfo: {}
         }
@@ -1801,6 +1815,7 @@ QUnit.test('can get emsg ID3 frames from fmp4 audio segment', function(assert) {
         type: 'message',
         data: {
           action: 'probeMp4Tracks',
+          requestId: event.requestId,
           data: event.data,
           tracks: [{type: 'audio', codec: 'mp4a.40.2'}]
         }
@@ -1812,6 +1827,7 @@ QUnit.test('can get emsg ID3 frames from fmp4 audio segment', function(assert) {
         type: 'message',
         data: {
           action: 'probeEmsgID3',
+          requestId: event.requestId,
           emsgData: event.data,
           id3Frames
         }
@@ -1891,6 +1907,7 @@ QUnit.test('can get webvtt text from an fmp4 segment', function(assert) {
         type: 'message',
         data: {
           action: 'getMp4WebVttText',
+          requestId: event.requestId,
           data: event.data,
           mp4VttCues: expectedCues
         }
@@ -1902,6 +1919,7 @@ QUnit.test('can get webvtt text from an fmp4 segment', function(assert) {
         type: 'message',
         data: {
           action: 'probeMp4Tracks',
+          requestId: event.requestId,
           data: event.data,
           tracks: [{type: 'text', codec: 'wvtt'}]
         }

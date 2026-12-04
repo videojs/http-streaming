@@ -1349,7 +1349,12 @@ QUnit.module('SegmentLoader', function(hooks) {
         if (message.action === 'probeMp4StartTime') {
           const evt = newEvent('message');
 
-          evt.data = {action: 'probeMp4StartTime', startTime: 11, data: message.data};
+          evt.data = {
+            action: 'probeMp4StartTime',
+            requestId: message.requestId,
+            startTime: 11,
+            data: message.data
+          };
 
           loader.transmuxer_.dispatchEvent(evt);
           return;
@@ -1391,7 +1396,12 @@ QUnit.module('SegmentLoader', function(hooks) {
         if (message.action === 'probeMp4StartTime') {
           const evt = newEvent('message');
 
-          evt.data = {action: 'probeMp4StartTime', startTime: 11, data: message.data};
+          evt.data = {
+            action: 'probeMp4StartTime',
+            requestId: message.requestId,
+            startTime: 11,
+            data: message.data
+          };
 
           loader.transmuxer_.dispatchEvent(evt);
           return;
