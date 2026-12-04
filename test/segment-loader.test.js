@@ -514,6 +514,32 @@ QUnit.test('shouldFixBadTimelineChange returns false when timelineChangeControll
   assert.notOk(shouldFixBadTimelineChanges(timelineChangeController), 'should not fix a timeline change with no timelineChangeController');
 });
 
+const pendingChanges = (audio, main) => ({
+  pendingTimelineChange({ type }) {
+    return type === 'audio' ? audio : main;
+  }
+});
+
+QUnit.test('shouldFixBadTimelineChange returns false when audio reaches the next timeline before main', function(assert) {
+  // main has the leftover entry of a resync on timeline 1, audio is on timeline 1 and
+  // pending a change to timeline 2: audio waits for main, which will reach timeline 2
+  assert.notOk(
+    shouldFixBadTimelineChanges(pendingChanges({ from: 1, to: 2 }, { from: 1, to: 1 })),
+    'should not fix when audio is ahead of main on the same timeline'
+  );
+});
+
+QUnit.test('shouldFixBadTimelineChange returns true when main stays on its timeline but audio does not move forward from it', function(assert) {
+  assert.ok(
+    shouldFixBadTimelineChanges(pendingChanges({ from: 1, to: 0 }, { from: 1, to: 1 })),
+    'should fix when audio moves to an earlier timeline'
+  );
+  assert.ok(
+    shouldFixBadTimelineChanges(pendingChanges({ from: 2, to: 3 }, { from: 1, to: 1 })),
+    'should fix when audio is not on the timeline main is on'
+  );
+});
+
 QUnit.module('safeBackBufferTrimTime');
 
 QUnit.test('uses 30s before playhead when seekable start is 0', function(assert) {
@@ -1689,6 +1715,49 @@ QUnit.module('SegmentLoader', function(hooks) {
         assert.equal(loadCalls, 1, '1 load calls expected');
         assert.equal(resetEverythingCalls, 1, '1 load calls expected');
         assert.equal(fixBadTimelineChangeCount, 1, '1 fixBadTimelineChangeCount triggered');
+      });
+    });
+
+    QUnit.test('no fixBadTimelineChange on load when audio reaches the next timeline before main', function(assert) {
+      loader.dispose();
+      loader = new SegmentLoader(LoaderCommonSettings.call(this, {
+        loaderType: 'audio'
+      }), {});
+
+      // main resynced on timeline 1 and has not reached the discontinuity yet,
+      // audio already waits to cross from timeline 1 to timeline 2
+      loader.timelineChangeController_.pendingTimelineChange = ({ type }) => {
+        if (type === 'audio') {
+          return { from: 1, to: 2 };
+        } else if (type === 'main') {
+          return { from: 1, to: 1 };
+        }
+      };
+
+      let fixBadTimelineChangeCount = 0;
+
+      loader.timelineChangeController_.trigger = (type) => {
+        if (type === 'fixBadTimelineChange') {
+          fixBadTimelineChangeCount++;
+        }
+      };
+
+      const playlist = playlistWithDuration(20);
+
+      playlist.discontinuityStarts = [1];
+      loader.getCurrentMediaInfo_ = () => {
+        return {
+          hasVideo: true,
+          hasAudio: false,
+          isMuxed: false
+        };
+      };
+
+      return this.setupMediaSource(loader.mediaSource_, loader.sourceUpdater_).then(() => {
+        loader.playlist(playlist);
+        loader.load();
+        this.clock.tick(1);
+        assert.equal(fixBadTimelineChangeCount, 0, 'fixBadTimelineChange is not triggered');
       });
     });
 
