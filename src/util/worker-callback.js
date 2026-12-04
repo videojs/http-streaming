@@ -1,11 +1,22 @@
+// Each request gets its own id. The worker sends it back in the reply, so a reply is
+// handled only by the request that sent it, even when an earlier request for the same
+// action is still waiting (for example after its segment request was aborted).
+let nextRequestId = 0;
+
 export const workerCallback = function(options) {
   const transmuxer = options.transmuxer;
   const endAction = options.endAction || options.action;
   const callback = options.callback;
-  const message = Object.assign({}, options, {endAction: null, transmuxer: null, callback: null});
+  const requestId = ++nextRequestId;
+  const message = Object.assign({}, options, {
+    endAction: null,
+    transmuxer: null,
+    callback: null,
+    requestId
+  });
 
   const listenForEndEvent = (event) => {
-    if (event.data.action !== endAction) {
+    if (event.data.action !== endAction || event.data.requestId !== requestId) {
       return;
     }
     transmuxer.removeEventListener('message', listenForEndEvent);

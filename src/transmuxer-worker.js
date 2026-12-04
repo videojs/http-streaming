@@ -202,6 +202,7 @@ class MessageHandlers {
 
     this.self.postMessage({
       action: 'mp4Captions',
+      requestId: data.requestId,
       captions: parsed && parsed.captions || [],
       logs: parsed && parsed.logs || [],
       data: segment.buffer
@@ -241,26 +242,29 @@ class MessageHandlers {
 
     this.self.postMessage({
       action: 'getMp4WebVttText',
+      requestId: data.requestId,
       mp4VttCues: parsed || [],
       data: segment.buffer
     }, [segment.buffer]);
   }
 
-  probeMp4StartTime({timescales, data}) {
+  probeMp4StartTime({timescales, data, requestId}) {
     const startTime = mp4probe.startTime(timescales, data);
 
     this.self.postMessage({
       action: 'probeMp4StartTime',
+      requestId,
       startTime,
       data
     }, [data.buffer]);
   }
 
-  probeMp4Tracks({data}) {
+  probeMp4Tracks({data, requestId}) {
     const tracks = mp4probe.tracks(data);
 
     this.self.postMessage({
       action: 'probeMp4Tracks',
+      requestId,
       tracks,
       data
     }, [data.buffer]);
@@ -274,11 +278,12 @@ class MessageHandlers {
    * @param {number} offset segment start time
    * @return {Object[]} an array of ID3 frames
    */
-  probeEmsgID3({data, offset}) {
+  probeEmsgID3({data, offset, requestId}) {
     const id3Frames = mp4probe.getEmsgID3(data, offset);
 
     this.self.postMessage({
       action: 'probeEmsgID3',
+      requestId,
       id3Frames,
       emsgData: data
     }, [data.buffer]);
@@ -297,7 +302,7 @@ class MessageHandlers {
    * @return {Object} The start time of the current segment in "media time" as well as
    *                  whether it contains video and/or audio
    */
-  probeTs({data, baseStartTime}) {
+  probeTs({data, baseStartTime, requestId}) {
     const tsStartTime = (typeof baseStartTime === 'number' && !isNaN(baseStartTime)) ?
       (baseStartTime * ONE_SECOND_IN_TS) :
       void 0;
@@ -321,6 +326,7 @@ class MessageHandlers {
 
     this.self.postMessage({
       action: 'probeTs',
+      requestId,
       result,
       data
     }, [data.buffer]);

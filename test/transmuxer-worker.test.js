@@ -477,6 +477,47 @@ QUnit.test('returns empty webVttCues array if segment is empty', function(assert
   });
 });
 
+QUnit.test('replies send back the requestId of their request', function(assert) {
+  const done = assert.async();
+  const requests = [
+    { action: 'probeTs', data: muxedSegment(), requestId: 1 },
+    { action: 'probeMp4StartTime', data: mp4CaptionsSegment(), timescales: {1: 30000}, requestId: 2 },
+    { action: 'probeMp4Tracks', data: mp4CaptionsSegment(), requestId: 3 },
+    { action: 'probeEmsgID3', data: mp4CaptionsSegment(), offset: 0, requestId: 4 },
+    { action: 'pushMp4Captions', data: mp4CaptionsSegment(), timescales: 30000, trackIds: [1], requestId: 5 },
+    { action: 'getMp4WebVttText', data: webVttSegment(), requestId: 6 }
+  ];
+  const replyAction = (action) => action === 'pushMp4Captions' ? 'mp4Captions' : action;
+  const expected = {};
+  const received = {};
+
+  requests.forEach(({ action, requestId }) => {
+    expected[replyAction(action)] = requestId;
+  });
+
+  this.transmuxer = createTransmuxer();
+  this.transmuxer.onmessage = (e) => {
+    const message = e.data;
+
+    if (!expected.hasOwnProperty(message.action)) {
+      return;
+    }
+    received[message.action] = message.requestId;
+
+    if (Object.keys(received).length === requests.length) {
+      assert.deepEqual(received, expected, 'each reply has the requestId of its request');
+      done();
+    }
+  };
+
+  requests.forEach((request) => {
+    this.transmuxer.postMessage(Object.assign({
+      byteLength: request.data.byteLength,
+      byteOffset: 0
+    }, request));
+  });
+});
+
 QUnit.module('Transmuxer Worker: Partial Transmuxer', {
   beforeEach(assert) {
     assert.timeout(5000);
