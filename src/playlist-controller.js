@@ -2605,7 +2605,7 @@ export class PlaylistController extends videojs.EventTarget {
       }
       keyIdSet.forEach((key) => {
         const USABLE = 'usable';
-        const hasUsableKeyStatus = this.keyStatusMap_.has(key) && this.keyStatusMap_.get(key) === USABLE;
+        const hasUsableKeyStatus = this.getKeyStatus_(key) === USABLE;
         const nonUsableExclusion = playlist.lastExcludeReason_ === NON_USABLE && playlist.excludeUntil === Infinity;
 
         if (!hasUsableKeyStatus) {
@@ -2638,6 +2638,24 @@ export class PlaylistController extends videojs.EventTarget {
         }
       });
     }
+  }
+
+  /**
+   * Looks up the status of a key ID from the manifest. PlayReady can report key IDs as
+   * little-endian GUIDs, where the bytes of the first three groups are reversed, so fall
+   * back to that form when there is no exact match.
+   *
+   * @param {string} keyId the 32 character hex key ID from the manifest
+   * @return {string|undefined} the status of the key, if known
+   */
+  getKeyStatus_(keyId) {
+    if (this.keyStatusMap_.has(keyId)) {
+      return this.keyStatusMap_.get(keyId);
+    }
+
+    const littleEndianKeyId = keyId.replace(/^(..)(..)(..)(..)(..)(..)(..)(..)/, '$4$3$2$1$6$5$8$7');
+
+    return this.keyStatusMap_.get(littleEndianKeyId);
   }
 
   /**

@@ -5079,6 +5079,36 @@ QUnit.test('excludeNonUsablePlaylistsByKeyId_ excludes non usable DASH playlists
   assert.equal(pc.mainPlaylistLoader_.main.playlists[1].lastExcludeReason_, 'non-usable', 'lastExcludeReason is non-usable');
 });
 
+QUnit.test('excludeNonUsablePlaylistsByKeyId_ matches key IDs reported as little-endian GUIDs', function(assert) {
+  const pc = this.playlistController;
+  // The same key ID, as written in the manifest and as PlayReady reports it.
+  const manifestKeyId = '6f651ae1dbe44434bcb4690d1564c41c';
+  const playreadyKeyId = 'e11a656fe4db3444bcb4690d1564c41c';
+  const playlistWithKeyId = (keyId) => ({
+    contentProtection: {
+      'com.microsoft.playready': {
+        attributes: { keyId }
+      }
+    }
+  });
+  const usable = playlistWithKeyId(manifestKeyId);
+  const nonUsable = playlistWithKeyId('89256e53dbe544e9afba38d2ca17d176');
+
+  pc.mainPlaylistLoader_.main = { playlists: [usable, nonUsable] };
+
+  pc.addKeyStatus_(playreadyKeyId, 'usable');
+  pc.excludeNonUsablePlaylistsByKeyId_();
+
+  assert.notOk(usable.excludeUntil, 'playlist with a usable key is not excluded');
+  assert.equal(nonUsable.excludeUntil, Infinity, 'playlist with an unknown key is excluded');
+
+  pc.addKeyStatus_(playreadyKeyId, 'output-restricted');
+  pc.excludeNonUsablePlaylistsByKeyId_();
+
+  assert.equal(usable.excludeUntil, Infinity, 'playlist is excluded once its key is not usable');
+  assert.equal(usable.lastExcludeReason_, 'non-usable', 'playlist has the expected exclude reason');
+});
+
 QUnit.test('excludeNonUsablePlaylistsByKeyId_ re includes non usable DASH playlists', function(assert) {
   const options = {
     src: 'test',
