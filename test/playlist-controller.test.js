@@ -4935,6 +4935,25 @@ QUnit.test('can pass or select a playlist for fastQualityChange', function(asser
   }, 'calls expected function when not passed a playlist');
 });
 
+QUnit.test('fastQualityChange_ does nothing when no playlist can be selected', function(assert) {
+  this.playlistController.mediaSource.trigger('sourceopen');
+  this.standardXHRResponse(this.requests.shift());
+  this.standardXHRResponse(this.requests.shift());
+
+  const media = this.playlistController.media();
+
+  this.playlistController.selectPlaylist = () => null;
+  this.playlistController.fastQualityChange_();
+  // the call is debounced
+  this.clock.tick(110);
+
+  assert.strictEqual(this.playlistController.media(), media, 'media is unchanged');
+  assert.notOk(
+    this.playlistController.waitingForFastQualityPlaylistReceived_,
+    'not waiting for a new playlist'
+  );
+});
+
 QUnit.test('updatePlaylistByKeyStatus calls the expected functions', function(assert) {
   // string keyId
   const keyIdArrayBuffer = new Uint8Array([31, 21, 116, 48, 29, 163,

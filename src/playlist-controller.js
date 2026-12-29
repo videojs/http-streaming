@@ -1134,7 +1134,13 @@ export class PlaylistController extends videojs.EventTarget {
    * @private
    */
   fastQualityChange_(media = this.selectPlaylist()) {
-    if (media && media === this.mainPlaylistLoader_.media()) {
+    // there may be no playlist to select, for instance while the source changes
+    if (!media) {
+      this.logger_('skipping fastQualityChange because no playlist could be selected');
+      return;
+    }
+
+    if (media === this.mainPlaylistLoader_.media()) {
       this.logger_('skipping fastQualityChange because new media is same as old');
       return;
     }
